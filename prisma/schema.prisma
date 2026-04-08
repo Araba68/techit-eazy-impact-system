@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// AUTHENTICATION & ORGANIZATION
+// ============================================
+
+model User {
+  id                    String          @id @default(cuid())
+  email                 String          @unique
+  password              String
+  firstName             String
+  lastName              String
+  profileImage          String?
+  organizationId        String
+  organization          Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role                  String          @default("member") // admin, member
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([organizationId])
+}
+
+model Organization {
+  id                    String          @id @default(cuid())
+  name                  String
+  slug                  String          @unique
+  description           String?
+  logo                  String?
+  website               String?
+  country               String?
+  sector                String?
+  users                 User[]
+  programs              Program[]
+  activities            Activity[]
+  metrics               Metric[]
+  reports               Report[]
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([slug])
+}
+
+// ============================================
+// PROGRAMS
+// ============================================
+
+model Program {
+  id                    String          @id @default(cuid())
+  name                  String
+  description           String?
+  organizationId        String
+  organization          Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  activities            Activity[]
+  startDate             DateTime?
+  endDate               DateTime?
+  status                String          @default("active") // active, completed, paused
+  image                 String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([organizationId])
+}
+
+// ============================================
+// ACTIVITIES
+// ============================================
+
+model Activity {
+  id                    String          @id @default(cuid())
+  title                 String
+  description           String?
+  programId             String
+  program               Program         @relation(fields: [programId], references: [id], onDelete: Cascade)
+  organizationId        String
+  organization          Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  date                  DateTime
+  location              String?
+  metrics               Metric[]
+  image                 String?
+  completedDate         DateTime?
+  status                String          @default("pending") // pending, in_progress, completed
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([programId])
+  @@index([organizationId])
+}
+
+// ============================================
+// METRICS (KPIs)
+// ============================================
+
+model Metric {
+  id                    String          @id @default(cuid())
+  activityId            String
+  activity              Activity        @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  organizationId        String
+  organization          Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  beneficiariesCount    Int             @default(0)
+  fundsUsed             Float?          @default(0)
+  outcomes              String?
+  region                String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([activityId])
+  @@index([organizationId])
+}
+
+// ============================================
+// REPORTS
+// ============================================
+
+model Report {
+  id                    String          @id @default(cuid())
+  organizationId        String
+  organization          Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title                 String
+  content               String
+  type                  String          @default("summary") // summary, detailed
+  period                String? // monthly, quarterly, annual
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([organizationId])
+}
